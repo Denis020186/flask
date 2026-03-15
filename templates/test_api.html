@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Тестер API объявлений</title>
+    <style>
+        body { font-family: Arial; padding: 20px; max-width: 800px; margin: 0 auto; }
+        input, textarea, button { margin: 10px 0; padding: 8px; width: 100%; }
+        .result { background: #f0f0f0; padding: 10px; margin-top: 20px; white-space: pre-wrap; }
+        .tab { overflow: hidden; border: 1px solid #ccc; background-color: #f1f1f1; }
+        .tab button { background-color: inherit; float: left; border: none; outline: none; cursor: pointer; padding: 14px 16px; width: auto; }
+        .tab button:hover { background-color: #ddd; }
+        .tab button.active { background-color: #4CAF50; color: white; }
+        .tabcontent { display: none; padding: 20px; border: 1px solid #ccc; border-top: none; }
+    </style>
+</head>
+<body>
+    <h1>🛒 Тестер API объявлений</h1>
+    
+    <div class="tab">
+        <button class="tablinks active" onclick="openTab(event, 'Auth')">🔐 Авторизация</button>
+        <button class="tablinks" onclick="openTab(event, 'Ads')">📢 Объявления</button>
+    </div>
+
+    <div id="Auth" class="tabcontent" style="display:block">
+        <h2>Регистрация</h2>
+        <input type="email" id="regEmail" placeholder="Email" value="test@mail.ru">
+        <input type="password" id="regPass" placeholder="Пароль" value="123456">
+        <button onclick="register()">Зарегистрироваться</button>
+        
+        <h2>Авторизация</h2>
+        <input type="email" id="authEmail" placeholder="Email" value="test@mail.ru">
+        <input type="password" id="authPass" placeholder="Пароль" value="123456">
+    </div>
+
+    <div id="Ads" class="tabcontent">
+        <h2>Все объявления</h2>
+        <button onclick="getAllAds()">Получить все</button>
+        
+        <h2>Создать объявление</h2>
+        <input type="text" id="title" placeholder="Заголовок" value="Продам велосипед">
+        <textarea id="description" placeholder="Описание">В хорошем состоянии</textarea>
+        <button onclick="createAd()">Создать</button>
+        
+        <h2>Поиск по ID</h2>
+        <input type="number" id="adId" placeholder="ID объявления">
+        <button onclick="getAd()">Найти</button>
+        
+        <h2>Обновить</h2>
+        <input type="number" id="updateId" placeholder="ID">
+        <input type="text" id="updateTitle" placeholder="Новый заголовок">
+        <textarea id="updateDesc" placeholder="Новое описание"></textarea>
+        <button onclick="updateAd()">Обновить</button>
+        
+        <h2>Удалить</h2>
+        <input type="number" id="deleteId" placeholder="ID">
+        <button onclick="deleteAd()" style="background:red;color:white">Удалить</button>
+    </div>
+
+    <div class="result" id="result">Готов к работе</div>
+
+    <script>
+        function openTab(evt, tabName) {
+            var i, tabcontent, tablinks;
+            tabcontent = document.getElementsByClassName("tabcontent");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+            tablinks = document.getElementsByClassName("tablinks");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+
+        function getAuthHeader() {
+            const email = document.getElementById('authEmail').value;
+            const pass = document.getElementById('authPass').value;
+            return 'Basic ' + btoa(email + ':' + pass);
+        }
+
+        async function register() {
+            const email = document.getElementById('regEmail').value;
+            const pass = document.getElementById('regPass').value;
+            const res = await fetch('/register', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({email, password: pass})
+            });
+            document.getElementById('result').innerText = await JSON.stringify(await res.json(), null, 2);
+        }
+
+        async function getAllAds() {
+            const res = await fetch('/ads');
+            document.getElementById('result').innerText = await JSON.stringify(await res.json(), null, 2);
+        }
+
+        async function getAd() {
+            const id = document.getElementById('adId').value;
+            const res = await fetch('/ads/' + id);
+            document.getElementById('result').innerText = await JSON.stringify(await res.json(), null, 2);
+        }
+
+        async function createAd() {
+            const title = document.getElementById('title').value;
+            const desc = document.getElementById('description').value;
+            const res = await fetch('/ads', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': getAuthHeader()
+                },
+                body: JSON.stringify({title, description: desc})
+            });
+            document.getElementById('result').innerText = await JSON.stringify(await res.json(), null, 2);
+        }
+
+        async function updateAd() {
+            const id = document.getElementById('updateId').value;
+            const title = document.getElementById('updateTitle').value;
+            const desc = document.getElementById('updateDesc').value;
+            const body = {};
+            if(title) body.title = title;
+            if(desc) body.description = desc;
+            
+            const res = await fetch('/ads/' + id, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': getAuthHeader()
+                },
+                body: JSON.stringify(body)
+            });
+            document.getElementById('result').innerText = await JSON.stringify(await res.json(), null, 2);
+        }
+
+        async function deleteAd() {
+            const id = document.getElementById('deleteId').value;
+            const res = await fetch('/ads/' + id, {
+                method: 'DELETE',
+                headers: {'Authorization': getAuthHeader()}
+            });
+            document.getElementById('result').innerText = await JSON.stringify(await res.json(), null, 2);
+        }
+    </script>
+</body>
+</html>
